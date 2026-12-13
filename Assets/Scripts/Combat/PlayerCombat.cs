@@ -26,9 +26,14 @@ public class PlayerCombat : NetworkBehaviour
     [SerializeField] private Key specialAttackKey = Key.L;
     [SerializeField] private Key blockKey = Key.S;
 
+    [Header("Special Animation")]
+    [SerializeField] private float specialAnimationDuration = 2.4f;
+
     private CombatStateMachine combatState;
     private HitboxController hitbox;
     private SpecialMeter specialMeter;
+    private HealthSystem healthSystem;
+    private Animator characterAnimator;
 
     private bool blockInputActive;
 
@@ -37,11 +42,17 @@ public class PlayerCombat : NetworkBehaviour
         combatState = GetComponent<CombatStateMachine>();
         hitbox = GetComponent<HitboxController>();
         specialMeter = GetComponent<SpecialMeter>();
+        healthSystem = GetComponent<HealthSystem>();
+
+        characterAnimator = GetComponentInChildren<Animator>();
     }
 
     private void Update()
     {
         if (!IsSpawned || !IsOwner || !IsClient)
+            return;
+
+        if (healthSystem != null && healthSystem.IsDead)
             return;
 
         if (Keyboard.current == null)
@@ -71,6 +82,9 @@ public class PlayerCombat : NetworkBehaviour
     )]
     private void RequestAttackRpc(int attackType)
     {
+        if (healthSystem != null && healthSystem.IsDead)
+            return;
+
         if (combatState == null || hitbox == null)
             return;
 
@@ -108,8 +122,21 @@ public class PlayerCombat : NetworkBehaviour
         if (!combatState.TryStartAttack(recovery))
             return;
 
-        if (attackType == 2 && !specialMeter.ConsumeMeter())
-            return;
+        if (attackType == 0)
+        {
+            PlayLightAttackAnimationRpc();
+        }
+        else if (attackType == 1)
+        {
+            PlayHeavyAttackAnimationRpc();
+        }
+        else if (attackType == 2)
+        {
+            if (!specialMeter.ConsumeMeter())
+                return;
+
+            PlaySpecialAttackAnimationRpc();
+        }
 
         hitbox.CreateHitbox(damage, knockback);
 
@@ -119,15 +146,71 @@ public class PlayerCombat : NetworkBehaviour
         );
     }
 
+    [Rpc(SendTo.Everyone)]
+    private void PlayLightAttackAnimationRpc()
+    {
+        if (characterAnimator == null)
+            return;
+
+        characterAnimator.SetTrigger("LightAttackTrigger");
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void PlayHeavyAttackAnimationRpc()
+    {
+        if (characterAnimator == null)
+            return;
+
+        characterAnimator.SetTrigger("HeavyAttackTrigger");
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void PlaySpecialAttackAnimationRpc()
+    {
+        if (characterAnimator == null)
+            return;
+
+        characterAnimator.SetBool("IsSpecialAttacking", true);
+
+        CancelInvoke(nameof(ResetSpecialAttackAnimation));
+
+        Invoke(
+            nameof(ResetSpecialAttackAnimation),
+            specialAnimationDuration
+        );
+    }
+
+    private void ResetSpecialAttackAnimation()
+    {
+        if (characterAnimator != null)
+        {
+            characterAnimator.SetBool("IsSpecialAttacking", false);
+        }
+    }
+
     [Rpc(
         SendTo.Server,
         InvokePermission = RpcInvokePermission.Owner
     )]
     private void RequestBlockRpc(bool shouldBlock)
     {
+        if (healthSystem != null && healthSystem.IsDead)
+            return;
+
         if (combatState == null)
             return;
 
         combatState.SetBlocking(shouldBlock);
+
+        PlayBlockAnimationRpc(shouldBlock);
+    }
+
+    [Rpc(SendTo.Everyone)]
+    private void PlayBlockAnimationRpc(bool shouldBlock)
+    {
+        if (characterAnimator == null)
+            return;
+
+        characterAnimator.SetBool("IsBlocking", shouldBlock);
     }
 }

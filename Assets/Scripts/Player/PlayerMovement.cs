@@ -24,7 +24,12 @@ public class PlayerMovement : NetworkBehaviour
     [Header("Facing Settings")]
     [SerializeField] private Transform opponent;
 
+    [Header("Animation")]
+    [SerializeField] private float movementThreshold = 0.05f;
+
     private Rigidbody rb;
+    private Animator characterAnimator;
+    private HealthSystem healthSystem;
 
     private float horizontalInput;
     private float serverHorizontalInput;
@@ -34,6 +39,9 @@ public class PlayerMovement : NetworkBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+
+        characterAnimator = GetComponentInChildren<Animator>();
+        healthSystem = GetComponent<HealthSystem>();
 
         Transform visualRoot = transform.Find("VisualRoot");
 
@@ -62,7 +70,10 @@ public class PlayerMovement : NetworkBehaviour
         if (opponent == null)
             FindOpponent();
 
-        if (!IsSpawned || !IsOwner || !IsClient)
+        if (IsSpawned && !IsDead())
+            UpdateAnimation();
+
+        if (!IsSpawned || !IsOwner || !IsClient || IsDead())
             return;
 
         ReadInput();
@@ -79,6 +90,23 @@ public class PlayerMovement : NetworkBehaviour
         if (!IsSpawned || !IsServer)
             return;
 
+        // A dead player cannot move or jump.
+        if (IsDead())
+        {
+            serverHorizontalInput = 0f;
+            horizontalInput = 0f;
+            jumpRequested = false;
+
+            Vector3 stoppedVelocity = rb.linearVelocity;
+
+            stoppedVelocity.x = 0f;
+            stoppedVelocity.z = 0f;
+
+            rb.linearVelocity = stoppedVelocity;
+
+            return;
+        }
+
         Move();
 
         if (jumpRequested)
@@ -93,6 +121,38 @@ public class PlayerMovement : NetworkBehaviour
 
             jumpRequested = false;
         }
+    }
+
+    private bool IsDead()
+    {
+        return healthSystem != null && healthSystem.IsDead;
+    }
+
+    private void UpdateAnimation()
+    {
+        if (characterAnimator == null || IsDead())
+            return;
+
+        bool grounded = IsGrounded();
+
+        bool moving =
+            grounded &&
+            Mathf.Abs(rb.linearVelocity.x) > movementThreshold;
+
+        float facingDirection = GetFacingDirection();
+
+        bool movingBackward =
+            moving &&
+            rb.linearVelocity.x * facingDirection < -movementThreshold;
+
+        bool movingForward = moving && !movingBackward;
+
+        bool jumping = !grounded;
+
+        characterAnimator.SetBool("IsMoving", movingForward);
+        characterAnimator.SetBool("IsMovingBackward", movingBackward);
+        characterAnimator.SetBool("IsGrounded", grounded);
+        characterAnimator.SetBool("IsJumping", jumping);
     }
 
     private void FindOpponent()
@@ -127,9 +187,20 @@ public class PlayerMovement : NetworkBehaviour
         }
     }
 
+    private float GetFacingDirection()
+    {
+        if (opponent != null &&
+            opponent.position.x < transform.position.x)
+        {
+            return -1f;
+        }
+
+        return 1f;
+    }
+
     private void ReadInput()
     {
-        if (Keyboard.current == null)
+        if (Keyboard.current == null || IsDead())
             return;
 
         horizontalInput = 0f;
@@ -150,6 +221,12 @@ public class PlayerMovement : NetworkBehaviour
     )]
     private void SubmitMovementInputRpc(float input)
     {
+        if (IsDead())
+        {
+            serverHorizontalInput = 0f;
+            return;
+        }
+
         serverHorizontalInput = Mathf.Clamp(input, -1f, 1f);
     }
 
@@ -159,6 +236,9 @@ public class PlayerMovement : NetworkBehaviour
     )]
     private void RequestJumpRpc()
     {
+        if (IsDead())
+            return;
+
         jumpRequested = true;
     }
 
@@ -166,13 +246,7 @@ public class PlayerMovement : NetworkBehaviour
     {
         Vector3 velocity = rb.linearVelocity;
 
-        float facingDirection = 1f;
-
-        if (opponent != null &&
-            opponent.position.x < transform.position.x)
-        {
-            facingDirection = -1f;
-        }
+        float facingDirection = GetFacingDirection();
 
         bool movingForward =
             serverHorizontalInput * facingDirection > 0f;
