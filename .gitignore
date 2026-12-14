@@ -29,3 +29,7 @@
 # Windows files
 Thumbs.db
 Desktop.ini
+
+# Unused downloaded assets
+/FigtherGame/
+/Archive.zip
