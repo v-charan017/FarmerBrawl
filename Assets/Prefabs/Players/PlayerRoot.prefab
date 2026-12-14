@@ -172,7 +172,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6936966327532353558}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -251,7 +251,7 @@ Transform:
   m_GameObject: {fileID: 7483589973960617242}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -6.843478, y: 2, z: 98.78}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -318,7 +318,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 2525802409
+  GlobalObjectIdHash: 368660053
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -445,7 +445,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HealthSystem
   ShowTopMostFoldoutHeaderGroup: 1
-  maxHealth: 100
+  maxHealth: 300
   meterPerDamage: 0.5
   blockDamageReduction: 0.6
 --- !u!114 &2757002701177321815
@@ -511,12 +511,12 @@ MonoBehaviour:
   lightDamage: 10
   heavyDamage: 25
   specialDamage: 40
-  lightKnockback: 2.5
-  heavyKnockback: 5
-  specialKnockback: 8
-  lightRecovery: 0.35
-  heavyRecovery: 0.8
-  specialRecovery: 1.2
+  lightKnockback: 10
+  heavyKnockback: 20
+  specialKnockback: 30
+  lightRecovery: 0.75
+  heavyRecovery: 1
+  specialRecovery: 1.5
   lightAttackKey: 24
   heavyAttackKey: 25
   specialAttackKey: 26

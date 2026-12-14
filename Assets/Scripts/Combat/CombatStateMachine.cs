@@ -21,7 +21,6 @@ public class CombatStateMachine : NetworkBehaviour
         );
 
     private Coroutine recoveryCoroutine;
-
     private bool blockRequested;
 
     public CombatState CurrentState => currentState.Value;
@@ -43,6 +42,12 @@ public class CombatStateMachine : NetworkBehaviour
     public override void OnNetworkDespawn()
     {
         currentState.OnValueChanged -= OnStateChanged;
+
+        if (recoveryCoroutine != null)
+        {
+            StopCoroutine(recoveryCoroutine);
+            recoveryCoroutine = null;
+        }
     }
 
     public bool TryStartAttack(float recoveryTime)
@@ -69,12 +74,17 @@ public class CombatStateMachine : NetworkBehaviour
 
         blockRequested = shouldBlock;
 
-        if (currentState.Value == CombatState.Idle)
+        // Don't interrupt an attack.
+        if (currentState.Value == CombatState.Attacking ||
+            currentState.Value == CombatState.Recovering)
         {
-            currentState.Value = shouldBlock
-                ? CombatState.Blocking
-                : CombatState.Idle;
+            return;
         }
+
+        // Allow blocking to be released correctly.
+        currentState.Value = shouldBlock
+            ? CombatState.Blocking
+            : CombatState.Idle;
     }
 
     private IEnumerator RecoverAfterAttack(float duration)
